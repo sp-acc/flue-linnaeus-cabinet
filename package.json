@@ -1,0 +1,31 @@
+{
+	"name": "flue-linnaeus-cabinet",
+	"description": "A Flue demo: an AI museum curator that turns the in-latin skill into a growing natural-history cabinet.",
+	"private": true,
+	"type": "module",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/sp-acc/flue-linnaeus-cabinet.git"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"start": "node dist/server.mjs",
+		"say": "flue run src/agents/curator.ts --id cabinet-1 -m",
+		"test": "node --test tests/*.test.ts",
+		"check:types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@flue/runtime": "^2.3.1",
+		"hono": "^4.12.32",
+		"valibot": "^1.6.0"
+	},
+	"devDependencies": {
+		"@flue/cli": "^2.3.1",
+		"@flue/vite": "^2.3.1",
+		"@types/node": "^22.10.10",
+		"typescript": "^7.0.2",
+		"vite": "^8.0.14"
+	}
+}

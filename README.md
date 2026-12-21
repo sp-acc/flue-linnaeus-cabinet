@@ -164,13 +164,6 @@ To reset the museum, delete `data/` — that clears both the cabinet and the sto
 - **About `local()`.** The sandbox binds directly to the host filesystem and shell (by design on the Node target). The tools only touch the cabinet folder, but this is a local demo — for untrusted or multi-user serving, run it in a container/VM or switch to a remote sandbox adapter.
 - **Skill updates.** `src/skills/in-latin/SKILL.md` is a verbatim copy. If you edit the source skill in [`sp-acc/ai-plugins-sandbox`](https://github.com/sp-acc/ai-plugins-sandbox) (`plugins/animal/skills/in-latin/SKILL.md`), copy it over again.
 
-## Ideas for next steps
-
-- Give extant vs. extinct animals separate wings in the gallery, or group cards by family.
-- Add a subagent — e.g. an "Archivist" who writes a paragraph of museum-label prose for the latest acquisition.
-- Post each new accession to Slack or GitHub via a Flue channel, or deploy the served mode to Cloudflare.
-- Add a "cabinet of curiosities" quiz tool that draws clues from filed cards.
-
 ## Credits
 
 - [Flue](https://github.com/withastro/flue) by the Astro team — the agent harness framework this demo is built on.

@@ -1,5 +1,6 @@
 # Linnaeus's Cabinet
 
+[![CI](https://github.com/sp-acc/flue-linnaeus-cabinet/actions/workflows/ci.yml/badge.svg)](https://github.com/sp-acc/flue-linnaeus-cabinet/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **A small [Flue](https://flueframework.com) demo: a custom AI agent that turns the `in-latin` skill into a growing natural-history museum.**

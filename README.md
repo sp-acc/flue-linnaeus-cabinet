@@ -9,9 +9,23 @@ You talk to the **Curator**. Name an animal and the Curator identifies it honest
 
 ![Linnaeus's Cabinet gallery](docs/cabinet-preview.png)
 
-## What it does
+## Quick start
 
-The project explores what a Claude Code *skill* becomes when you give it a body in [Flue](https://flueframework.com): the Markdown skill stays the brain (verbatim, unchanged), while TypeScript tools, a sandbox, durable sessions, and HTTP routes turn it into a small product.
+Requires **Node.js >= 22.19**.
+
+```bash
+npm install
+cp .env.example .env        # then add your provider key to .env
+npm run say -- "lion"
+npm run say -- "dodo"
+npm run say -- "what's in the cabinet?"
+npm run say -- "show me the gallery"
+open data/cabinet/index.html   # macOS; use xdg-open on Linux
+```
+
+`npm run say` is shorthand for `flue run src/agents/curator.ts --id cabinet-1 -m …`: it runs the agent locally with no server, and the same `--id` continues the same conversation (and the same cabinet) across invocations.
+
+## What it does
 
 ```text
 $ npm run say -- "lion"
@@ -48,6 +62,8 @@ Other things the Curator can do:
 
 ## How it works
 
+The project explores what a Claude Code *skill* becomes when you give it a body in [Flue](https://flueframework.com): the Markdown skill stays the brain (verbatim, unchanged), while TypeScript tools, a sandbox, durable sessions, and HTTP routes turn it into a small product.
+
 ```text
 visitor: "tiger"
    │
@@ -62,7 +78,7 @@ Curator (src/agents/curator.ts)          ← agent function + live cabinet ledge
 
 - **Skill as the brain.** `src/skills/in-latin/SKILL.md` is the plugin's skill verbatim. Flue imports it statically and mounts it with `useSkill(inLatin)`; the model activates it per conversation and applies its honesty rules before anything is filed.
 - **Tools as the code.** The Curator never writes files itself. Three `harness: true` tools talk to the agent's sandbox (`harness.sandbox`) and compute the collection's reactions in TypeScript: accession numbers, duplicates, first-of-family, first extinct specimen, running totals.
-- **Persistence is two-layered.** Conversation state and accepted work live in Flue's storage (`src/db.ts`, SQLite under `data/flue.db/`), so the agent survives restarts and continues across `flue run --id` invocations. The cabinet itself is plain JSON on disk — inspectable, editable by hand, and shared by every Curator conversation on the machine.
+- **Persistence is two-layered.** Conversation state and accepted work live in Flue's storage (`src/db.ts`, SQLite at `data/flue.db`), so the agent survives restarts and continues across `flue run --id` invocations. The cabinet itself is plain JSON on disk — inspectable, editable by hand, and shared by every Curator conversation on the machine.
 - **Gallery.** `render_cabinet` or the `/cabinet` route renders one self-contained HTML page from the cards: no external fonts, scripts, or assets.
 
 ### Flue features exercised
@@ -78,35 +94,13 @@ Curator (src/agents/curator.ts)          ← agent function + live cabinet ledge
 | HTTP routing (Hono + `createAgentRouter`) | `src/app.ts` |
 | Build & dev tooling (`@flue/vite`, `flue run`) | `vite.config.ts`, `package.json` |
 
-## Quick start
-
-Requires **Node.js >= 22.19**.
-
-```bash
-npm install
-cp .env.example .env        # then add your provider key to .env
-npm run say -- "lion"
-npm run say -- "dodo"
-npm run say -- "what's in the cabinet?"
-npm run say -- "show me the gallery"
-open data/cabinet/index.html   # macOS; use xdg-open on Linux
-```
-
-`npm run say` is shorthand for `flue run src/agents/curator.ts --id cabinet-1 -m …`: it runs the agent locally with no server, and the same `--id` continues the same conversation (and the same cabinet) across invocations.
-
-### Model providers
-
-The project defaults to **DeepSeek Flash** (`deepseek/deepseek-flash`): put `DEEPSEEK_API_KEY="…"` in `.env`.
-
-Flue is built on [Pi](https://pi.dev/docs/latest/providers) and supports many providers out of the box — each has its own key variable. To use another one, set its key (for example `ANTHROPIC_API_KEY`) and point `CABINET_MODEL` at a `provider/model`, such as `deepseek/deepseek-v4-pro` for the larger DeepSeek model or `anthropic/claude-sonnet-4-6` for Claude. Note that provider keys are not interchangeable: a DeepSeek key in `ANTHROPIC_API_KEY` will fail, because Pi's Anthropic provider always calls `api.anthropic.com`.
-
-### Served mode (live gallery)
+## Served mode (live gallery)
 
 ```bash
 npm run dev
 ```
 
-- Gallery: <http://localhost:5173/cabinet> — reloads itself whenever a new specimen is filed.
+- Gallery: <http://localhost:5173/cabinet> — polls `/cabinet/specimens.json` and reloads itself whenever a new specimen is filed.
 - Conversation endpoint: `POST /agents/curator/:id` with a user message:
 
 ```bash
@@ -130,7 +124,7 @@ flue-linnaeus-cabinet/
 │   │   ├── cabinet.ts             # specimen type, slugs, stats, disk readers
 │   │   ├── cabinet-sandbox.ts     # read/write cards through the sandbox
 │   │   └── cabinet-html.ts        # gallery renderer
-│   ├── app.ts                     # routes: /agents/curator, /cabinet
+│   ├── app.ts                     # routes: /agents/curator, /cabinet, /cabinet/specimens.json
 │   └── db.ts                      # SQLite conversation storage
 ├── tests/                         # offline unit tests (cabinet logic, tools, HTML)
 ├── docs/cabinet-preview.png       # gallery screenshot
@@ -143,10 +137,12 @@ flue-linnaeus-cabinet/
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `DEEPSEEK_API_KEY` (or your provider's key) | — | Model provider credentials; loaded from `.env` by `flue run` and `vite dev`. |
-| `CABINET_MODEL` | `deepseek/deepseek-flash` | Model specifier (`provider/model`, per Pi), e.g. `deepseek/deepseek-v4-pro`. |
+| `DEEPSEEK_API_KEY` (or your provider's key) | — | Model provider credentials, loaded from `.env` by `flue run` and `vite dev`. |
+| `CABINET_MODEL` | `deepseek/deepseek-flash` | Model specifier (`provider/model`, per [Pi](https://pi.dev/docs/latest/providers)). |
 | `CABINET_DIR` | `./data/cabinet` | Where the cabinet lives: `specimens/` + `index.html`. |
 | `PORT` | `3000` (built) / `5173` (dev) | Server port. |
+
+Flue is built on Pi and supports many providers out of the box; `.env.example` shows how to point `CABINET_MODEL` at another one. Provider keys are not interchangeable: a DeepSeek key in `ANTHROPIC_API_KEY` will fail, because Pi's Anthropic provider always calls `api.anthropic.com`.
 
 ## Development
 

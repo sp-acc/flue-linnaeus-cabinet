@@ -3,6 +3,9 @@
 	"description": "A Flue demo: an AI museum curator that turns the in-latin skill into a growing natural-history cabinet.",
 	"private": true,
 	"type": "module",
+	"engines": {
+		"node": ">=22.19"
+	},
 	"license": "MIT",
 	"repository": {
 		"type": "git",

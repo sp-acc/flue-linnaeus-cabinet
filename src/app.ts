@@ -1,7 +1,7 @@
 import { createAgentRouter } from '@flue/runtime/routing';
 import { Hono } from 'hono';
 import { Curator } from './agents/curator.ts';
-import { readSpecimensFromDisk } from './shared/cabinet.ts';
+import { cabinetRevision, readSpecimensFromDisk } from './shared/cabinet.ts';
 import { renderCabinetHtml } from './shared/cabinet-html.ts';
 
 const app = new Hono();
@@ -16,6 +16,7 @@ app.get('/cabinet/specimens.json', async (c) => {
 	const specimens = await readSpecimensFromDisk();
 	return c.json({
 		count: specimens.length,
+		revision: cabinetRevision(specimens),
 		accessions: specimens.map((s) => ({ accession: s.accession, slug: s.slug })),
 	});
 });

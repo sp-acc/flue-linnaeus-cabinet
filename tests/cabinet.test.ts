@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+	cabinetRevision,
 	computeStats,
 	parseSpecimen,
 	readSpecimensFromDisk,
@@ -103,7 +104,7 @@ test('readSpecimensFromDisk reads cards, ignores noise, sorts by accession', asy
 test('renderCabinetHtml shows an empty state before any specimen is filed', () => {
 	const html = renderCabinetHtml([]);
 	assert.match(html, /The cabinet is empty/);
-	assert.match(html, /<strong>0<\/strong>specimens/);
+	assert.match(html, /<strong>0<\/strong> specimens/);
 	assert.doesNotMatch(html, /setInterval/);
 });
 
@@ -114,6 +115,7 @@ test('renderCabinetHtml renders cards, escapes content, and only polls when live
 		slug: 'x',
 		commonName: '<script>alert(1)</script>',
 		description: 'Tom & Jerry "quoted"',
+		status: 'extant" onmouseover="alert(1)' as Specimen['status'],
 	};
 	const html = renderCabinetHtml([dodo, lion, xss], { live: true });
 	assert.match(html, /No\. 0001/);
@@ -125,4 +127,34 @@ test('renderCabinetHtml renders cards, escapes content, and only polls when live
 	assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
 	assert.match(html, /Tom &amp; Jerry &quot;quoted&quot;/);
 	assert.match(html, /setInterval/);
+	assert.equal(html.includes('onmouseover'), false);
+	assert.match(html, /class="specimen specimen--unknown"/);
+});
+
+test('renderCabinetHtml shows an unknown tally and a canonical family name', () => {
+	const html = renderCabinetHtml([{ ...lion, status: 'unknown', family: 'felidae' }]);
+	assert.match(html, /<strong>1<\/strong> unknown/);
+	assert.match(html, /Family <span>Felidae<\/span>/);
+});
+
+test('cabinetRevision changes when a card changes even if the count does not', () => {
+	const filed = cabinetRevision([lion, dodo]);
+	const edited = cabinetRevision([lion, { ...dodo, description: 'A flightless pigeon, redrawn.' }]);
+	const recounted = cabinetRevision([dodo, lion]);
+	assert.equal(filed, recounted);
+	assert.notEqual(filed, edited);
+	assert.equal(cabinetRevision([]), cabinetRevision([]));
+});
+
+test('the live gallery reloads on a revision change, not a count change', () => {
+	const html = renderCabinetHtml([lion], { live: true });
+	const edited = renderCabinetHtml([{ ...lion, description: 'Redrawn label.' }], { live: true });
+	const known = html.match(/let known = ("(?:\\.|[^"\\])*")/);
+	const editedKnown = edited.match(/let known = ("(?:\\.|[^"\\])*")/);
+	assert.ok(known);
+	assert.ok(editedKnown);
+	assert.notEqual(known[1], editedKnown[1]);
+	assert.match(html, /revision !== known/);
+	assert.doesNotMatch(html, /count !== known/);
+	assert.match(html, /document\.hidden/);
 });

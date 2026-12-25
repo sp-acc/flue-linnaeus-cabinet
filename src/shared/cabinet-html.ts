@@ -1,4 +1,4 @@
-import { computeStats, formatAccession, type Specimen } from './cabinet.ts';
+import { cabinetRevision, canonicalFamily, computeStats, formatAccession, type Specimen, type SpecimenStatus } from './cabinet.ts';
 
 export interface GalleryOptions {
 	/** When served over HTTP, poll for new specimens and reload the page. */
@@ -20,14 +20,19 @@ function formatDate(iso: string): string {
 	return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function statusLabel(status: Specimen['status']): string {
+function statusToken(status: string): SpecimenStatus {
+	if (status === 'extant' || status === 'extinct' || status === 'unknown') return status;
+	return 'unknown';
+}
+
+function statusLabel(status: SpecimenStatus): string {
 	if (status === 'extant') return 'Extant';
 	if (status === 'extinct') return 'Extinct';
 	return 'Unknown';
 }
 
 function renderCard(specimen: Specimen): string {
-	const status = specimen.status;
+	const status = statusToken(specimen.status);
 	const statusNote = specimen.statusNote
 		? `<p class="status-note">${escapeHtml(specimen.statusNote)}</p>`
 		: '';
@@ -39,7 +44,7 @@ function renderCard(specimen: Specimen): string {
 			</header>
 			<h2 class="common-name">${escapeHtml(specimen.commonName)}</h2>
 			<p class="scientific-name">${escapeHtml(specimen.scientificName)}</p>
-			<p class="family">Family <span>${escapeHtml(specimen.family)}</span></p>
+				<p class="family">Family <span>${escapeHtml(canonicalFamily(specimen.family))}</span></p>
 			${statusNote}
 			<p class="description">${escapeHtml(specimen.description)}</p>
 			<footer class="specimen__foot">Accessioned ${escapeHtml(formatDate(specimen.accessionedAt))}</footer>
@@ -64,21 +69,27 @@ export function renderCabinetHtml(specimens: readonly Specimen[], options: Galle
 		</section>`
 			: `<section class="grid">${sorted.map(renderCard).join('')}</section>`;
 
-	const liveScript = options.live
-		? `
-	<script>
-		// Live gallery: reload when the cabinet gains or loses a specimen.
-		let known = ${stats.total};
-		setInterval(async () => {
-			try {
-				const response = await fetch('/cabinet/specimens.json');
-				if (!response.ok) return;
-				const { count } = await response.json();
-				if (count !== known) location.reload();
-			} catch {}
-		}, 2500);
-	</script>`
-		: '';
+		const liveScript = options.live
+			? `
+		<script>
+			// Live gallery: reload when a card is filed, edited, or removed.
+			// Pauses while the tab is hidden so a backgrounded page does not poll.
+			let known = ${JSON.stringify(cabinetRevision(sorted))};
+			async function refreshIfChanged() {
+				if (document.hidden) return;
+				try {
+					const response = await fetch('/cabinet/specimens.json', { cache: 'no-store' });
+					if (!response.ok) return;
+					const data = await response.json();
+					if (data.revision !== known) location.reload();
+				} catch {}
+			}
+			setInterval(refreshIfChanged, 2500);
+			document.addEventListener('visibilitychange', () => {
+				if (!document.hidden) refreshIfChanged();
+			});
+		</script>`
+			: '';
 
 	return `<!doctype html>
 <html lang="en">
@@ -328,10 +339,11 @@ export function renderCabinetHtml(specimens: readonly Specimen[], options: Galle
 			<p class="subtitle">A small museum of living and lost species, accession by accession.</p>
 			<div class="rule"></div>
 			<ul class="stats">
-				<li><strong>${stats.total}</strong>specimen${stats.total === 1 ? '' : 's'}</li>
-				<li><strong>${stats.familyCount}</strong>famil${stats.familyCount === 1 ? 'y' : 'ies'}</li>
-				<li><strong>${stats.extant}</strong>extant</li>
-				<li><strong>${stats.extinct}</strong>extinct</li>
+					<li><strong>${stats.total}</strong> specimen${stats.total === 1 ? '' : 's'}</li>
+					<li><strong>${stats.familyCount}</strong> famil${stats.familyCount === 1 ? 'y' : 'ies'}</li>
+					<li><strong>${stats.extant}</strong> extant</li>
+					<li><strong>${stats.extinct}</strong> extinct</li>
+					${stats.unknown ? `<li><strong>${stats.unknown}</strong> unknown</li>` : ''}
 			</ul>
 		</header>
 		<main>${body}

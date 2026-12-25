@@ -42,6 +42,11 @@ test('slugifyScientificName produces file-safe ASCII slugs', () => {
 	assert.equal(slugifyScientificName('—'), '');
 });
 
+test('slugifyScientificName ignores a parenthetical authority so the binomial stays one drawer', () => {
+	assert.equal(slugifyScientificName('Panthera leo (Linnaeus, 1758)'), 'panthera-leo');
+	assert.equal(slugifyScientificName('Panthera leo (L., 1758)'), 'panthera-leo');
+});
+
 test('computeStats counts statuses and unique families', () => {
 	const stats = computeStats([lion, dodo]);
 	assert.deepEqual(stats, {
@@ -54,10 +59,25 @@ test('computeStats counts statuses and unique families', () => {
 	});
 });
 
+test('computeStats folds family case so felidae and Felidae are one family', () => {
+	const stats = computeStats([
+		lion,
+		{ ...dodo, family: 'felidae', accession: 3, slug: 'panthera-pardus', scientificName: 'Panthera pardus' },
+	]);
+	assert.deepEqual(stats.families, ['Felidae']);
+	assert.equal(stats.familyCount, 1);
+});
+
 test('parseSpecimen tolerates corrupt and foreign files', () => {
 	assert.equal(parseSpecimen('not json'), null);
 	assert.equal(parseSpecimen('{"accession": 1}'), null);
 	assert.deepEqual(parseSpecimen(JSON.stringify(lion)), lion);
+});
+
+test('parseSpecimen rejects a card whose status is not extant, extinct, or unknown', () => {
+	assert.equal(parseSpecimen(JSON.stringify({ ...lion, status: 'alive' })), null);
+	const { status: _status, ...withoutStatus } = lion;
+	assert.equal(parseSpecimen(JSON.stringify(withoutStatus)), null);
 });
 
 test('readSpecimensFromDisk reads cards, ignores noise, sorts by accession', async () => {

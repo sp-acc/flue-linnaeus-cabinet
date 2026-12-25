@@ -1,6 +1,12 @@
 import { defineTool } from '@flue/runtime';
 import * as v from 'valibot';
-import { computeStats, formatAccession, slugifyScientificName, type Specimen } from '../shared/cabinet.ts';
+import {
+	canonicalFamily,
+	computeStats,
+	formatAccession,
+	slugifyScientificName,
+	type Specimen,
+} from '../shared/cabinet.ts';
 import { readSpecimensFromSandbox, writeSpecimenToSandbox } from '../shared/cabinet-sandbox.ts';
 
 /**
@@ -47,8 +53,9 @@ export const accessionSpecimen = defineTool({
 		}
 
 		const accession = existing.reduce((max, s) => Math.max(max, s.accession), 0) + 1;
-		const familyKey = data.family.toLowerCase();
-		const sameFamilyBefore = existing.filter((s) => s.family.toLowerCase() === familyKey);
+		const family = canonicalFamily(data.family);
+		const familyKey = family.toLowerCase();
+		const sameFamilyBefore = existing.filter((s) => canonicalFamily(s.family).toLowerCase() === familyKey);
 		const hadExtinctBefore = existing.some((s) => s.status === 'extinct');
 
 		const specimen: Specimen = {
@@ -56,7 +63,7 @@ export const accessionSpecimen = defineTool({
 			slug,
 			commonName: data.commonName,
 			scientificName: data.scientificName,
-			family: data.family,
+			family,
 			status: data.status,
 			...(data.statusNote ? { statusNote: data.statusNote } : {}),
 			description: data.description,

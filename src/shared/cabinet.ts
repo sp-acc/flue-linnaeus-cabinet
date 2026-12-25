@@ -36,9 +36,21 @@ export function ensureCabinetDir(dir: string = CABINET_DIR): void {
 	mkdirSync(join(dir, SPECIMENS_DIR), { recursive: true });
 }
 
-/** "Panthera leo" -> "panthera-leo". Used as the specimen file name. */
+/** "felidae" / "FELIDAE" -> "Felidae". Family names are one proper noun. */
+export function canonicalFamily(family: string): string {
+	const trimmed = family.trim().replace(/\s+/g, ' ');
+	if (!trimmed) return '';
+	return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+}
+
+/**
+ * "Panthera leo" -> "panthera-leo". A parenthetical authority
+ * ("Panthera leo (Linnaeus, 1758)") is dropped so it stays the same drawer.
+ * Extra epithets are kept, so a subspecies does not collapse into the species.
+ */
 export function slugifyScientificName(scientificName: string): string {
 	return scientificName
+		.replace(/\([^)]*\)/g, ' ')
 		.normalize('NFD')
 		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase()
@@ -55,7 +67,7 @@ export function formatAccession(accession: number): string {
 }
 
 export function computeStats(specimens: readonly Specimen[]): CabinetStats {
-	const families = [...new Set(specimens.map((s) => s.family.trim()).filter(Boolean))].sort((a, b) =>
+	const families = [...new Set(specimens.map((s) => canonicalFamily(s.family)).filter(Boolean))].sort((a, b) =>
 		a.localeCompare(b),
 	);
 	return {
@@ -81,7 +93,8 @@ export function parseSpecimen(raw: string): Specimen | null {
 			typeof value.commonName !== 'string' ||
 			typeof value.scientificName !== 'string' ||
 			typeof value.family !== 'string' ||
-			typeof value.description !== 'string'
+			typeof value.description !== 'string' ||
+			(value.status !== 'extant' && value.status !== 'extinct' && value.status !== 'unknown')
 		) {
 			return null;
 		}

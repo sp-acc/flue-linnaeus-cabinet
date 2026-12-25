@@ -100,6 +100,39 @@ test('accession_specimen files cards, numbers them, and reacts to the collection
 	assert.match(String(third.message), /first Columbidae/);
 	assert.match(String(third.message), /first extinct specimen/);
 	assert.equal(sandbox.files.size, 3);
+
+	const authority = await runTool(accessionSpecimen, sandbox, {
+		commonName: 'Lion',
+		scientificName: 'Panthera leo (Linnaeus, 1758)',
+		family: 'Felidae',
+		status: 'extant',
+		description: 'A large social cat.',
+	});
+	assert.equal(authority.duplicate, true);
+	assert.equal(authority.accession, 1);
+	assert.equal(sandbox.files.size, 3);
+});
+
+test('accession_specimen stores a canonical family name', async () => {
+	const sandbox = new FakeSandbox();
+	await runTool(accessionSpecimen, sandbox, {
+		commonName: 'Leopard',
+		scientificName: 'Panthera pardus',
+		family: 'felidae',
+		status: 'extant',
+		description: 'A spotted big cat.',
+	});
+	const card = JSON.parse(sandbox.files.get('specimens/panthera-pardus.json') ?? '{}') as { family: string };
+	assert.equal(card.family, 'Felidae');
+
+	const next = await runTool(accessionSpecimen, sandbox, {
+		commonName: 'Cheetah',
+		scientificName: 'Acinonyx jubatus',
+		family: 'FELIDAE',
+		status: 'extant',
+		description: 'A sprinting cat.',
+	});
+	assert.match(String(next.message), /joins one other Felidae/);
 });
 
 test('list_specimens reports the full collection with stats', async () => {

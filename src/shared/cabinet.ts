@@ -84,6 +84,34 @@ export function sortSpecimens(specimens: readonly Specimen[]): Specimen[] {
 	return [...specimens].sort((a, b) => a.accession - b.accession);
 }
 
+/** Stable token for the live gallery. Changes when a card's content changes, not only its count. */
+export function cabinetRevision(specimens: readonly Specimen[]): string {
+	let hash = 0x811c9dc5;
+	const feed = (text: string) => {
+		for (let i = 0; i < text.length; i++) {
+			hash ^= text.charCodeAt(i);
+			hash = Math.imul(hash, 0x01000193);
+		}
+	};
+	for (const specimen of sortSpecimens(specimens)) {
+		feed(
+			[
+				specimen.accession,
+				specimen.slug,
+				specimen.commonName,
+				specimen.scientificName,
+				canonicalFamily(specimen.family),
+				specimen.status,
+				specimen.statusNote ?? '',
+				specimen.description,
+				specimen.accessionedAt,
+			].join('\u001f'),
+		);
+		feed('\u001e');
+	}
+	return (hash >>> 0).toString(16);
+}
+
 export function parseSpecimen(raw: string): Specimen | null {
 	try {
 		const value = JSON.parse(raw) as Partial<Specimen>;
